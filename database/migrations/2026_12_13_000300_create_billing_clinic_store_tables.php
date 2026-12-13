@@ -109,17 +109,21 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        if (DB::getDriverName() !== 'sqlite') {
-            throw new RuntimeException('Consultation access-log triggers are implemented for SQLite in Phase 1; add and test a target-engine trigger before using another database.');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::unprepared("CREATE TRIGGER consultation_access_logs_block_update BEFORE UPDATE ON consultation_access_logs BEGIN SELECT RAISE(ABORT, 'consultation_access_logs is append-only'); END");
+            DB::unprepared("CREATE TRIGGER consultation_access_logs_block_delete BEFORE DELETE ON consultation_access_logs BEGIN SELECT RAISE(ABORT, 'consultation_access_logs is append-only'); END");
+        } elseif (DB::getDriverName() === 'mysql') {
+            DB::unprepared("CREATE TRIGGER consultation_access_logs_block_update BEFORE UPDATE ON consultation_access_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'consultation_access_logs is append-only'");
+            DB::unprepared("CREATE TRIGGER consultation_access_logs_block_delete BEFORE DELETE ON consultation_access_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'consultation_access_logs is append-only'");
+        } else {
+            throw new RuntimeException('Consultation access-log triggers are implemented for SQLite and MySQL only.');
         }
 
-        DB::unprepared("CREATE TRIGGER consultation_access_logs_block_update BEFORE UPDATE ON consultation_access_logs BEGIN SELECT RAISE(ABORT, 'consultation_access_logs is append-only'); END");
-        DB::unprepared("CREATE TRIGGER consultation_access_logs_block_delete BEFORE DELETE ON consultation_access_logs BEGIN SELECT RAISE(ABORT, 'consultation_access_logs is append-only'); END");
     }
 
     public function down(): void
     {
-        if (DB::getDriverName() === 'sqlite') {
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
             DB::unprepared('DROP TRIGGER IF EXISTS consultation_access_logs_block_update');
             DB::unprepared('DROP TRIGGER IF EXISTS consultation_access_logs_block_delete');
         }

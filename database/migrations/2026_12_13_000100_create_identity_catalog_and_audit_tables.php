@@ -157,17 +157,21 @@ return new class extends Migration
             $table->index(['actor_id', 'occurred_at']);
         });
 
-        if (DB::getDriverName() !== 'sqlite') {
-            throw new RuntimeException('Audit append-only triggers are implemented for SQLite in Phase 1; add and test a target-engine trigger before using another database.');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::unprepared("CREATE TRIGGER audit_events_block_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END");
+            DB::unprepared("CREATE TRIGGER audit_events_block_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END");
+        } elseif (DB::getDriverName() === 'mysql') {
+            DB::unprepared("CREATE TRIGGER audit_events_block_update BEFORE UPDATE ON audit_events FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_events is append-only'");
+            DB::unprepared("CREATE TRIGGER audit_events_block_delete BEFORE DELETE ON audit_events FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_events is append-only'");
+        } else {
+            throw new RuntimeException('Append-only audit triggers are implemented for SQLite and MySQL only.');
         }
 
-        DB::unprepared("CREATE TRIGGER audit_events_block_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END");
-        DB::unprepared("CREATE TRIGGER audit_events_block_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END");
     }
 
     public function down(): void
     {
-        if (DB::getDriverName() === 'sqlite') {
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
             DB::unprepared('DROP TRIGGER IF EXISTS audit_events_block_update');
             DB::unprepared('DROP TRIGGER IF EXISTS audit_events_block_delete');
         }

@@ -68,7 +68,7 @@ Frontend assets use no Node.js, npm, Vite, Breeze, or Jetstream. Compile Tailwin
 
 Use nonce-based CSP with `default-src 'self'`, self-hosted scripts/styles/fonts, and `frame-ancestors 'self'`. No Vite development-server or hot-file exceptions are needed. Any Alpine directives must work with the CSP-compatible build without `unsafe-eval`.
 
-Local development and Phase 1 tests use SQLite. Before Phase 2, rerun migration, feature-flag, and audit-trigger tests against the selected MySQL 8 or PostgreSQL production engine.
+Local development uses SQLite. Production is planned for MySQL 8; hosting is not selected. Before launch, run migrations, status-constraint tests, feature-flag tests, and append-only trigger tests against the production MySQL 8 service.
 
 Recommended domains:
 
@@ -114,7 +114,6 @@ erDiagram
   USERS ||--o{ ORDERS : places
   ORDERS ||--o{ ORDER_ITEMS : contains
   PRODUCTS ||--o{ ORDER_ITEMS : included
-  FEATURE_FLAGS ||--o{ FEATURE_FLAG_CHANGES : changes
   USERS ||--o{ AUDIT_EVENTS : acts
 
   USERS {
@@ -215,6 +214,8 @@ erDiagram
 ```
 
 Table names are plural `snake_case`; `class_sessions` deliberately avoids collision with Laravel's own `sessions` table. Related attendance and join log tables are `session_attendance` and `session_joins`. All external resource identifiers are ULIDs/UUIDs, not sequential IDs.
+
+Feature-flag changes are recorded only in append-only `audit_events` (`feature_flag.toggled` with old/new values); there is no separate `feature_flag_changes` table.
 
 `users.email` retains the real address for verification/reset delivery. A separately stored, indexed `email_hash` is a keyed blind index for lookup and uniqueness checks; it does not replace the real address.
 
