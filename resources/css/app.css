@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@source "../views";
+@source "../../app";
+
+@font-face {
+    font-family: "IBM Plex Sans Arabic";
+    src: url("/fonts/IBMPlexSansArabic-Regular.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "IBM Plex Sans Arabic";
+    src: url("/fonts/IBMPlexSansArabic-SemiBold.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Noto Kufi Arabic";
+    src: url("/fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+}
+
+@theme {
+    --font-sans: "IBM Plex Sans Arabic", sans-serif;
+    --font-heading: "Noto Kufi Arabic", sans-serif;
+    --color-paper: #f6f1e7;
+    --color-ink: #1f3a34;
+    --color-terracotta: #b5532f;
+}
+
+html {
+    direction: rtl;
+}
+
+body {
+    background: var(--color-paper);
+    color: #282a28;
+    font-family: var(--font-sans);
+}
