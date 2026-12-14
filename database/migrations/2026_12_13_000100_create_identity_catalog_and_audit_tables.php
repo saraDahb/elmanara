@@ -23,6 +23,15 @@ return new class extends Migration
             $table->primary(['user_id', 'role_id']);
         });
 
+        Schema::create('user_permission_grants', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
+            $table->string('permission', 80);
+            $table->foreignUuid('granted_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('created_at')->useCurrent();
+            $table->unique(['user_id', 'permission']);
+        });
+
         Schema::create('student_profiles', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->char('public_id', 26)->unique();
@@ -187,6 +196,7 @@ return new class extends Migration
         Schema::dropIfExists('student_codes');
         Schema::dropIfExists('registration_requests');
         Schema::dropIfExists('student_profiles');
+        Schema::dropIfExists('user_permission_grants');
         Schema::dropIfExists('user_roles');
         Schema::dropIfExists('roles');
     }

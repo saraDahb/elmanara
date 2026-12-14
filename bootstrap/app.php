@@ -1,6 +1,8 @@
 <?php
 
+use App\Console\Commands\CreateFirstAdmin;
 use App\Http\Middleware\FeatureFlagEnabled;
+use App\Http\Middleware\RequireStaffTotp;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,9 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withCommands([CreateFirstAdmin::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'feature-flag' => FeatureFlagEnabled::class,
+            'staff.totp' => RequireStaffTotp::class,
         ]);
         $middleware->web(append: [SecurityHeaders::class]);
     })

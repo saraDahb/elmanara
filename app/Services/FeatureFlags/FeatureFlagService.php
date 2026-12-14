@@ -6,9 +6,9 @@ use App\Enums\FeatureFlagKey;
 use App\Models\AuditEvent;
 use App\Models\FeatureFlag;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 class FeatureFlagService
@@ -28,9 +28,7 @@ class FeatureFlagService
 
     public function set(FeatureFlagKey $key, bool $enabled, User $actor, ?string $ipAddress): void
     {
-        if (! $actor->hasRole('admin')) {
-            throw new AuthorizationException('Only administrators may change feature flags.');
-        }
+        Gate::forUser($actor)->authorize('manage-feature-flags');
 
         $changed = DB::transaction(function () use ($key, $enabled, $actor, $ipAddress): bool {
             $record = FeatureFlag::query()->where('key', $key->value)->lockForUpdate()->first();

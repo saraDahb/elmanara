@@ -31,6 +31,12 @@ class EducationGroup extends Model
         return $this->belongsToMany(User::class, 'group_instructors', 'group_id', 'instructor_id');
     }
 
+    /** @return HasMany<GroupMembership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(GroupMembership::class, 'group_id');
+    }
+
     /** @return HasMany<ClassSession, $this> */
     public function sessions(): HasMany
     {

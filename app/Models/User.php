@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\RoleName;
+use App\Enums\UserPermission;
 use App\Models\Concerns\HasUuidAndPublicId;
 use App\Support\EmailBlindIndex;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -52,8 +55,35 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsToMany(Role::class, 'user_roles');
     }
 
-    public function hasRole(string $role): bool
+    public function hasRole(RoleName|string $role): bool
     {
-        return $this->roles()->where('name', $role)->exists();
+        return $this->roles()->where('name', $role instanceof RoleName ? $role->value : $role)->exists();
+    }
+
+    public function hasAnyRole(RoleName ...$roles): bool
+    {
+        return $this->roles()->whereIn('name', array_map(
+            static fn (RoleName $role): string => $role->value,
+            $roles,
+        ))->exists();
+    }
+
+    public function hasStaffRole(): bool
+    {
+        return $this->hasAnyRole(...RoleName::staffTypes());
+    }
+
+    public function hasPermission(UserPermission $permission): bool
+    {
+        return UserPermissionGrant::query()
+            ->where('user_id', $this->getKey())
+            ->where('permission', $permission->value)
+            ->exists();
+    }
+
+    /** @return HasMany<UserPermissionGrant, $this> */
+    public function permissions(): HasMany
+    {
+        return $this->hasMany(UserPermissionGrant::class);
     }
 }

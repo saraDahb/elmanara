@@ -53,6 +53,10 @@ it('allows only an administrator to toggle a flag and clears its cache', functio
     $admin = User::factory()->create();
     $adminRole = Role::query()->where('name', 'admin')->firstOrFail();
     $admin->roles()->attach($adminRole->getKey());
+    $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+    $this->actingAs($admin)->withSession([
+        'staff_totp_verified_user_id' => (string) $admin->getKey(),
+    ]);
     $service = app(FeatureFlagService::class);
 
     expect($service->enabled(FeatureFlagKey::HomeschoolingNextYear))->toBeFalse();
@@ -77,6 +81,22 @@ it('allows only an administrator to toggle a flag and clears its cache', functio
             [['enabled' => false], ['enabled' => true]],
             [['enabled' => true], ['enabled' => false]],
         );
+});
+
+it('blocks administrator feature-flag changes until staff TOTP is verified', function (): void {
+    $admin = User::factory()->create();
+    $adminRole = Role::query()->where('name', 'admin')->firstOrFail();
+    $admin->roles()->attach($adminRole->getKey());
+
+    expect(fn () => app(FeatureFlagService::class)->set(
+        FeatureFlagKey::GeneralServices,
+        true,
+        $admin,
+        '127.0.0.1',
+    ))->toThrow(AuthorizationException::class);
+
+    expect(FeatureFlag::query()->where('key', FeatureFlagKey::GeneralServices->value)->value('enabled'))->toBeFalse()
+        ->and(AuditEvent::query()->where('action', 'feature_flag.toggled')->count())->toBe(0);
 });
 
 it('rejects flag changes from non-admin staff', function (): void {
