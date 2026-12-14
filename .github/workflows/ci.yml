@@ -82,6 +82,7 @@ jobs:
       CACHE_STORE: array
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
+      MYSQL_8_TESTS: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -91,8 +92,11 @@ jobs:
           extensions: curl, gd, intl, mbstring, pdo_mysql, xml, zip
           coverage: none
 
+      - name: Create non-secret Laravel environment file
+        run: cp .env.example .env
+
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Run database integration tests
-        run: vendor/bin/pest --testsuite Feature
+        run: vendor/bin/pest --testsuite Feature --display-warnings
